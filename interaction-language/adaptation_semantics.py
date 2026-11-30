@@ -80,7 +80,10 @@ def encode_profiles(model, tokenizer, passages):
     print(f'Encoding {len(examples):,} dialogue passages with {MODEL_ID}', flush=True)
     for start in range(0, len(examples), BATCH_SIZE):
         batch = examples[start:start + BATCH_SIZE]
-        features = [{'input_ids': tokenizer.build_inputs_with_special_tokens(tokens)} for _, tokens in batch]
+        # Build the standard BERT input explicitly. Some Transformers/tokenizer
+        # combinations do not expose build_inputs_with_special_tokens reliably.
+        features = [{'input_ids': [tokenizer.cls_token_id, *tokens, tokenizer.sep_token_id]}
+                    for _, tokens in batch]
         inputs = tokenizer.pad(features, return_tensors='pt')
         output = model(**inputs).last_hidden_state
         mask = inputs['attention_mask'].unsqueeze(-1)
